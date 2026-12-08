@@ -17,6 +17,7 @@ dependencies = [
     "meshoid",
     "voxelize@git+https://github.com/smsutherland/voxelize",
     "pygadgetreader@git+https://github.com/dnarayanan/pygadgetreader",
+    "sim-engine@git+https://github.com/smsutherland/sim-engine",
 ]
 
 [project.scripts]
