@@ -2,9 +2,10 @@ import os
 from collections.abc import Callable, Container, Sequence
 from dataclasses import KW_ONLY, InitVar, dataclass, field
 from pathlib import Path
-from typing import Literal, TypeAlias
+from typing import TYPE_CHECKING, Literal, TypeAlias
 
-import numpy as np
+if TYPE_CHECKING:
+    import numpy as np
 
 GadgetConversion: TypeAlias = Callable[[Path], Path]
 Softening: TypeAlias = Callable[[int, bool], float]
@@ -120,9 +121,9 @@ class ConsistentTreesConfig:
 
 @dataclass
 class Field:
-    coordinates: np.ndarray[tuple[int, int], np.dtype[np.floating]]
-    radii: np.ndarray[tuple[int], np.dtype[np.floating]]
-    quantity: np.ndarray[tuple[int], np.dtype[np.floating]]
+    coordinates: "np.ndarray[tuple[int, int], np.dtype[np.floating]]"
+    radii: "np.ndarray[tuple[int], np.dtype[np.floating]]"
+    quantity: "np.ndarray[tuple[int], np.dtype[np.floating]]"
     divide_by: str | None = None
     output: bool = True
 
