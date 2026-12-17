@@ -28,19 +28,24 @@ def _get_snapshot(snap: int | Literal["IC"]) -> Path:
         return Path(f"snaps/snapshot_{snap:04d}.hdf5")
 
 
-def _convert(file: Path) -> Path:
+def _get_gadget(snap: int | Literal["IC"]) -> Path:
+    if snap == "IC":
+        return Path("ICs/ics")
+    else:
+        return Path(f"gadget/snapshot_{snap:04d}.hdf5")
+
+
+def _convert(file: Path) -> None:
     if not Path("gadget").exists():
         Path("gadget").mkdir(exist_ok=True)
 
     if file.name == "ic.hdf5":
         dst = Path("./gadget/ic.hdf5")
         gadget2hdf5(file, dst)
-        return dst
     else:
         number = file.name[-9:-5]
         dst = Path(f"./gadget/snapshot_{number:03d}.hdf5")
         swift2gadget(file, dst)
-        return dst
 
 
 def _get_softening(ptype: int, comoving: bool):
@@ -208,6 +213,7 @@ def _get_cmd_field(
 SWIMBA = CamelsPostConfig(
     91,
     _get_snapshot,
+    _get_gadget,
     _convert,
     True,
     subfind=SubfindConfig(

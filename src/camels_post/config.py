@@ -7,18 +7,17 @@ from typing import TYPE_CHECKING, Literal, TypeAlias
 if TYPE_CHECKING:
     import numpy as np
 
-GadgetConversion: TypeAlias = Callable[[Path], Path]
+GadgetConversion: TypeAlias = Callable[[Path], None]
 Softening: TypeAlias = Callable[[int, bool], float]
 GetSnapshot: TypeAlias = Callable[[int | Literal["IC"]], str | os.PathLike[str]]
 GetField: TypeAlias = Callable[[Path], "Field"]
 GetBoxsize: TypeAlias = Callable[[Path], float]
 
 
-def already_gadget(p: Path) -> Path:
+def already_gadget(_: Path) -> None:
     """
     `GadgetConversion` function which implies that the snapshots are already in a gadget-hdf5 style.
     """
-    return p
 
 
 @dataclass
@@ -27,7 +26,8 @@ class CamelsPostConfig:
 
     snap_nums: Sequence[int] = field(init=False)
     get_snapshot: GetSnapshot
-    gadget_conversion: "GadgetConversion" = already_gadget
+    get_gadget_snapshot: GetSnapshot
+    gadget_conversion: GadgetConversion = already_gadget
     clean_gadget_snaps: bool = False
     force_nbody: bool = False
 
