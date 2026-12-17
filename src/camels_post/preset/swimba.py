@@ -21,14 +21,14 @@ from camels_post import (
 from camels_post.preset.conversion import gadget2hdf5, swift2gadget
 
 
-def get_snapshot(snap: int | Literal["IC"]) -> Path:
+def _get_snapshot(snap: int | Literal["IC"]) -> Path:
     if snap == "IC":
         return Path("ICs/ics")
     else:
         return Path(f"snaps/snapshot_{snap:04d}.hdf5")
 
 
-def convert(file: Path) -> Path:
+def _convert(file: Path) -> Path:
     if not Path("gadget").exists():
         Path("gadget").mkdir(exist_ok=True)
 
@@ -43,7 +43,7 @@ def convert(file: Path) -> Path:
         return dst
 
 
-def get_softening(ptype: int, comoving: bool):
+def _get_softening(ptype: int, comoving: bool):
     if comoving:
         name = "comoving_"
     else:
@@ -64,7 +64,7 @@ def get_softening(ptype: int, comoving: bool):
     return softening
 
 
-def get_boxsize(snap: Path):
+def _get_boxsize(snap: Path):
     with h5py.File(snap) as f:
         boxsize: float = f["Header"].attrs["BoxSize"][:].mean()  # Mpc
         h: float = f["Cosmology"].attrs["h"][0]
@@ -72,7 +72,7 @@ def get_boxsize(snap: Path):
     return boxsize
 
 
-def get_radii(
+def _get_radii(
     positions: np.ndarray[tuple[int, int], np.dtype[np.floating]],
     boxsize: float,
     chunk_size=2**23,
@@ -89,7 +89,7 @@ def get_radii(
     return radii
 
 
-def mtot_field(path: Path) -> Field:
+def _mtot_field(path: Path) -> Field:
     with h5py.File(path) as f:
         h: float = f["Cosmology"].attrs["h"][0]
         boxsize: float = f["Header"].attrs["BoxSize"][:].mean() * h  # Mpc/h
@@ -113,7 +113,7 @@ def mtot_field(path: Path) -> Field:
             x[slice] %= boxsize
 
             if ptype in (0, 1, 2):
-                r[slice] = get_radii(x, boxsize)  # kpc/h
+                r[slice] = _get_radii(x, boxsize)  # kpc/h
             else:
                 r[slice] = 0.0
 
@@ -126,7 +126,7 @@ def mtot_field(path: Path) -> Field:
         return Field(x, r, m)
 
 
-def get_cmd_field(
+def _get_cmd_field(
     path: Path,
     field: Literal[
         "T",
@@ -160,7 +160,7 @@ def get_cmd_field(
         )  # Mpc/h
         x %= boxsize
         if ptype in (0, 1, 2):
-            r = get_radii(x, boxsize)  # kpc/h
+            r = _get_radii(x, boxsize)  # kpc/h
         else:
             r = np.zeros(x.shape[0], np.float32)  # kpc/h
         m: np.ndarray[tuple[int], np.dtype[np.floating]] = (
@@ -207,12 +207,12 @@ def get_cmd_field(
 
 SWIMBA = CamelsPostConfig(
     91,
-    get_snapshot,
-    convert,
+    _get_snapshot,
+    _convert,
     True,
     subfind=SubfindConfig(
         "/mnt/home/ssutherland/codes/Arepo_subfind_v2/Arepo",
-        get_softening,
+        _get_softening,
         modules=["openmpi", "hdf5/mpi", "gsl", "fftw/mpi-3", "hwloc"],
     ),
     sublink=SublinkConfig(
@@ -228,44 +228,46 @@ SWIMBA = CamelsPostConfig(
     cmd2d=CMD2DConfig(
         256,
         5,
-        get_boxsize,
+        _get_boxsize,
         {
-            "Mtot": mtot_field,
-            "T": lambda path: get_cmd_field(path, "T"),
-            "Z": lambda path: get_cmd_field(path, "Z"),
-            "Vgas": lambda path: get_cmd_field(path, "Vgas"),
-            "P": lambda path: get_cmd_field(path, "P"),
-            "Mgas": lambda path: get_cmd_field(path, "Mgas"),
-            "HI": lambda path: get_cmd_field(path, "HI"),
-            "ne": lambda path: get_cmd_field(path, "ne"),
-            "MgFe": lambda path: get_cmd_field(path, "MgFe"),
-            "Fe": lambda path: get_cmd_field(path, "Fe"),
-            "Mcdm": lambda path: get_cmd_field(path, "Mcdm"),
-            "Vcdm": lambda path: get_cmd_field(path, "Vcdm"),
-            "Mstar": lambda path: get_cmd_field(path, "Mstar"),
+            "Mtot": _mtot_field,
+            "T": lambda path: _get_cmd_field(path, "T"),
+            "Z": lambda path: _get_cmd_field(path, "Z"),
+            "Vgas": lambda path: _get_cmd_field(path, "Vgas"),
+            "P": lambda path: _get_cmd_field(path, "P"),
+            "Mgas": lambda path: _get_cmd_field(path, "Mgas"),
+            "HI": lambda path: _get_cmd_field(path, "HI"),
+            "ne": lambda path: _get_cmd_field(path, "ne"),
+            "MgFe": lambda path: _get_cmd_field(path, "MgFe"),
+            "Fe": lambda path: _get_cmd_field(path, "Fe"),
+            "Mcdm": lambda path: _get_cmd_field(path, "Mcdm"),
+            "Vcdm": lambda path: _get_cmd_field(path, "Vcdm"),
+            "Mstar": lambda path: _get_cmd_field(path, "Mstar"),
         },
         redshifts=[0],
     ),
     cmd3d=CMD3DConfig(
         [128, 256, 512],
-        get_boxsize,
+        _get_boxsize,
         {
-            "Mtot": mtot_field,
-            "T": lambda path: get_cmd_field(path, "T"),
-            "Z": lambda path: get_cmd_field(path, "Z"),
-            "Vgas": lambda path: get_cmd_field(path, "Vgas"),
-            "P": lambda path: get_cmd_field(path, "P"),
-            "Mgas": lambda path: get_cmd_field(path, "Mgas"),
-            "HI": lambda path: get_cmd_field(path, "HI"),
-            "ne": lambda path: get_cmd_field(path, "ne"),
-            "MgFe": lambda path: get_cmd_field(path, "MgFe"),
-            "Fe": lambda path: get_cmd_field(path, "Fe"),
-            "Mcdm": lambda path: get_cmd_field(path, "Mcdm"),
-            "Vcdm": lambda path: get_cmd_field(path, "Vcdm"),
-            "Mstar": lambda path: get_cmd_field(path, "Mstar"),
+            "Mtot": _mtot_field,
+            "T": lambda path: _get_cmd_field(path, "T"),
+            "Z": lambda path: _get_cmd_field(path, "Z"),
+            "Vgas": lambda path: _get_cmd_field(path, "Vgas"),
+            "P": lambda path: _get_cmd_field(path, "P"),
+            "Mgas": lambda path: _get_cmd_field(path, "Mgas"),
+            "HI": lambda path: _get_cmd_field(path, "HI"),
+            "ne": lambda path: _get_cmd_field(path, "ne"),
+            "MgFe": lambda path: _get_cmd_field(path, "MgFe"),
+            "Fe": lambda path: _get_cmd_field(path, "Fe"),
+            "Mcdm": lambda path: _get_cmd_field(path, "Mcdm"),
+            "Vcdm": lambda path: _get_cmd_field(path, "Vcdm"),
+            "Mstar": lambda path: _get_cmd_field(path, "Mstar"),
         },
         redshifts=[0, 0.5, 1, 1.5, 2],
     ),
     pk=PkConfig(),
     disperse=DisperseConfig(),
 )
+
+__all__ = ["SWIMBA"]
