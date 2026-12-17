@@ -47,16 +47,34 @@ class CamelsPostConfig:
         else:
             self.snap_nums = num_snaps
 
-        if self.subfind is not None:
-            self.subfind.parent = self
-            if self.subfind.snap_nums is None:
-                self.subfind.snap_nums = self.snap_nums
+        if self.subfind is not None and self.subfind.snap_nums is None:
+            self.subfind.snap_nums = self.snap_nums
+
+        if self.rockstar is not None and self.rockstar.snap_nums is None:
+            self.rockstar.snap_nums = self.snap_nums
 
         if self.sublink is not None:
             if self.subfind is None:
                 raise ValueError("Cannot run Sublink without running Subfind")
-            self.sublink.parent = self
             self.sublink.subfind = self.subfind
+
+        if self.consistent_trees is not None:
+            if self.rockstar is None:
+                raise ValueError("Cannot run consistent-trees without running Rockstar")
+            self.consistent_trees.rockstar = self.rockstar
+
+        for config in [
+            self.subfind,
+            self.sublink,
+            self.rockstar,
+            self.consistent_trees,
+            self.cmd2d,
+            self.cmd3d,
+            self.pk,
+            self.disperse,
+        ]:
+            if config is not None:
+                config.parent = self
 
 
 @dataclass
@@ -98,6 +116,7 @@ class RockstarConfig:
 
     rockstar: InitVar[str | os.PathLike[str]]
 
+    snap_nums: Sequence[int] | None = None
     output_dir: Path = Path("rockstar")
     num_cpus: int = 16
     modules: Sequence[str] = field(default_factory=list)
