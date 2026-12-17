@@ -20,7 +20,7 @@ def already_gadget(_: Path) -> None:
     """
 
 
-@dataclass
+@dataclass(slots=True)
 class CamelsPostConfig:
     num_snaps: InitVar[Sequence[int] | int]
 
@@ -77,7 +77,7 @@ class CamelsPostConfig:
                 config.parent = self
 
 
-@dataclass
+@dataclass(slots=True)
 class SubfindConfig:
     arepo: InitVar[str | os.PathLike[str]]
     softening: Softening
@@ -94,7 +94,7 @@ class SubfindConfig:
         self.arepo_path = Path(arepo)
 
 
-@dataclass
+@dataclass(slots=True)
 class SublinkConfig:
     parent: CamelsPostConfig = field(init=False)
     subfind: SubfindConfig = field(init=False)
@@ -109,7 +109,7 @@ class SublinkConfig:
         self.sublink_prefix = Path(sublink_dir)
 
 
-@dataclass
+@dataclass(slots=True)
 class RockstarConfig:
     parent: CamelsPostConfig = field(init=False)
     rockstar_path: Path = field(init=False)
@@ -125,7 +125,7 @@ class RockstarConfig:
         self.rockstar_path = Path(rockstar)
 
 
-@dataclass
+@dataclass(slots=True)
 class ConsistentTreesConfig:
     parent: CamelsPostConfig = field(init=False)
     rockstar: RockstarConfig = field(init=False)
@@ -138,7 +138,7 @@ class ConsistentTreesConfig:
         self.consistent_trees_prefix = Path(consistent_trees_dir)
 
 
-@dataclass
+@dataclass(slots=True)
 class Field:
     coordinates: "np.ndarray[tuple[int, int], np.dtype[np.floating]]"
     radii: "np.ndarray[tuple[int], np.dtype[np.floating]]"
@@ -147,7 +147,7 @@ class Field:
     output: bool = True
 
 
-@dataclass
+@dataclass(slots=True)
 class CMD2DConfig:
     parent: CamelsPostConfig = field(init=False)
     grids: Container[int] = field(init=False)
@@ -177,7 +177,7 @@ class CMD2DConfig:
             self.grids = grid
 
 
-@dataclass
+@dataclass(slots=True)
 class CMD3DConfig:
     parent: CamelsPostConfig = field(init=False)
     grids: Container[int] = field(init=False)
@@ -204,14 +204,14 @@ class CMD3DConfig:
             self.grids = grid
 
 
-@dataclass
+@dataclass(slots=True)
 class PkConfig:
     parent: CamelsPostConfig = field(init=False)
 
     output_dir: Path = Path("Pk")
 
 
-@dataclass
+@dataclass(slots=True)
 class DisperseConfig:
     parent: CamelsPostConfig = field(init=False)
 
