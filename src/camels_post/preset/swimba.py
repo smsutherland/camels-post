@@ -1,3 +1,4 @@
+import math
 from pathlib import Path
 from typing import Literal
 
@@ -18,6 +19,7 @@ from camels_post import (
     SubfindConfig,
     SublinkConfig,
 )
+from camels_post.config import Cosmology
 from camels_post.preset.conversion import gadget2hdf5, swift2gadget
 
 
@@ -30,12 +32,35 @@ def _get_snapshot(snap: int | Literal["IC"]) -> Path:
 
 def _get_gadget(snap: int | Literal["IC"]) -> Path:
     if snap == "IC":
-        return Path("ICs/ics")
+        return Path("gadget/ic.hdf5")
     else:
-        return Path(f"gadget/snapshot_{snap:04d}.hdf5")
+        return Path(f"gadget/snapshot_{snap:03d}.hdf5")
 
 
-def _convert(file: Path) -> None:
+def _get_cosmology() -> Cosmology:
+    om = math.nan
+    ob = math.nan
+    h = math.nan
+    boxsize = math.nan
+    with open("ICs/2LPT.param") as f:
+        for line in f:
+            try:
+                param, value = line.split(maxsplit=1)
+                value = value.rstrip()
+            except ValueError:
+                continue
+            if param == "Omega":
+                om = float(value)
+            elif param == "OmegaBaryon":
+                ob = float(value)
+            elif param == "HubbleParam":
+                h = float(value)
+            elif param == "Box":
+                boxsize = float(value) / 1000
+    return Cosmology(om, om, 1 - om - ob, h, boxsize)
+
+
+def _convert(file: Path):
     if not Path("gadget").exists():
         Path("gadget").mkdir(exist_ok=True)
 
@@ -214,6 +239,7 @@ SWIMBA = CamelsPostConfig(
     91,
     _get_snapshot,
     _get_gadget,
+    _get_cosmology,
     _convert,
     True,
     subfind=SubfindConfig(
@@ -225,7 +251,7 @@ SWIMBA = CamelsPostConfig(
         "/mnt/home/ssutherland/codes/SubLink/SubLink_SHORTIDS/", modules=["hdf5"]
     ),
     rockstar=RockstarConfig(
-        "/mnt/ceph/users/camels/Codes/rockstar-galaxies/rockstar-galaxies",
+        "/mnt/ceph/users/camels/Codes/rockstar-galaxies",
         modules=["hdf5/1.10"],
     ),
     consistent_trees=ConsistentTreesConfig(
@@ -234,7 +260,6 @@ SWIMBA = CamelsPostConfig(
     cmd2d=CMD2DConfig(
         256,
         5,
-        _get_boxsize,
         {
             "Mtot": _mtot_field,
             "T": lambda path: _get_cmd_field(path, "T"),
@@ -254,7 +279,6 @@ SWIMBA = CamelsPostConfig(
     ),
     cmd3d=CMD3DConfig(
         [128, 256, 512],
-        _get_boxsize,
         {
             "Mtot": _mtot_field,
             "T": lambda path: _get_cmd_field(path, "T"),

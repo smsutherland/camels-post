@@ -2,16 +2,26 @@ import os
 from collections.abc import Callable, Container, Sequence
 from dataclasses import KW_ONLY, InitVar, dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, TypeAlias
+from typing import TYPE_CHECKING, Any, Literal, TypeAlias
 
 if TYPE_CHECKING:
     import numpy as np
 
-GadgetConversion: TypeAlias = Callable[[Path], None]
+
+@dataclass(slots=True)
+class Cosmology:
+    om: float
+    ob: float
+    ol: float
+    h: float
+    boxsize: float  # Mpc
+
+
+GadgetConversion: TypeAlias = Callable[[Path], Any]
 Softening: TypeAlias = Callable[[int, bool], float]
 GetSnapshot: TypeAlias = Callable[[int | Literal["IC"]], str | os.PathLike[str]]
 GetField: TypeAlias = Callable[[Path], "Field"]
-GetBoxsize: TypeAlias = Callable[[Path], float]
+GetCosmology: TypeAlias = Callable[[], Cosmology]
 
 
 def already_gadget(_: Path) -> None:
@@ -23,13 +33,15 @@ def already_gadget(_: Path) -> None:
 @dataclass(slots=True)
 class CamelsPostConfig:
     num_snaps: InitVar[Sequence[int] | int]
+    "foo"
+    get_snapshot: InitVar[GetSnapshot]
+    get_gadget_snapshot: InitVar[GetSnapshot]
 
+    get_cosmology: GetCosmology
     snap_nums: Sequence[int] = field(init=False)
-    get_snapshot: GetSnapshot
-    get_gadget_snapshot: GetSnapshot
     gadget_conversion: GadgetConversion = already_gadget
     clean_gadget_snaps: bool = False
-    force_nbody: bool = False
+    nbody: bool = False
 
     _: KW_ONLY
     subfind: "SubfindConfig | None" = None
@@ -41,7 +53,18 @@ class CamelsPostConfig:
     pk: "PkConfig | None" = None
     disperse: "DisperseConfig | None" = None
 
-    def __post_init__(self, num_snaps: Sequence[int] | int):
+    # Using a dictionary lets us handle cases where some snapshots are already gone.
+    snaps_original: dict[int, Path] = field(init=False)
+    ic_original: Path = field(init=False)
+    snaps_gadget: dict[int, Path] = field(init=False)
+    ic_gadget: Path = field(init=False)
+
+    def __post_init__(
+        self,
+        num_snaps: Sequence[int] | int,
+        get_snapshot: GetSnapshot,
+        get_gadget_snapshot: GetSnapshot,
+    ):
         if isinstance(num_snaps, int):
             self.snap_nums = list(range(num_snaps))
         else:
@@ -76,22 +99,28 @@ class CamelsPostConfig:
             if config is not None:
                 config.parent = self
 
+        self.snaps_original = {n: Path(get_snapshot(n)) for n in self.snap_nums}
+        self.ic_original = Path(get_snapshot("IC"))
+        self.snaps_gadget = {n: Path(get_gadget_snapshot(n)) for n in self.snap_nums}
+        self.ic_gadget = Path(get_gadget_snapshot("IC"))
+
 
 @dataclass(slots=True)
 class SubfindConfig:
-    arepo: InitVar[str | os.PathLike[str]]
+    arepo_dir: InitVar[str | os.PathLike[str]]
     softening: Softening
 
     snap_nums: Sequence[int] | None = None
     num_tasks: int = 32
     output_dir: Path = Path("subfind")
     modules: Sequence[str] = field(default_factory=list)
+    parameter_overrides: dict[str, str] = field(default_factory=dict)
 
     parent: CamelsPostConfig = field(init=False)
-    arepo_path: Path = field(init=False)
+    arepo_prefix: Path = field(init=False)
 
-    def __post_init__(self, arepo):
-        self.arepo_path = Path(arepo)
+    def __post_init__(self, arepo_dir):
+        self.arepo_prefix = Path(arepo_dir)
 
 
 @dataclass(slots=True)
@@ -112,7 +141,7 @@ class SublinkConfig:
 @dataclass(slots=True)
 class RockstarConfig:
     parent: CamelsPostConfig = field(init=False)
-    rockstar_path: Path = field(init=False)
+    rockstar_prefix: Path = field(init=False)
 
     rockstar: InitVar[str | os.PathLike[str]]
 
@@ -122,7 +151,7 @@ class RockstarConfig:
     modules: Sequence[str] = field(default_factory=list)
 
     def __post_init__(self, rockstar):
-        self.rockstar_path = Path(rockstar)
+        self.rockstar_prefix = Path(rockstar)
 
 
 @dataclass(slots=True)
@@ -154,7 +183,6 @@ class CMD2DConfig:
 
     grid: InitVar[int | Container[int]]
     splits: int
-    boxsize: GetBoxsize
     fields: dict[str, GetField]
 
     r_divisions: int = 20
@@ -183,7 +211,6 @@ class CMD3DConfig:
     grids: Container[int] = field(init=False)
 
     grid: InitVar[int | Container[int]]
-    boxsize: GetBoxsize
     fields: dict[str, GetField]
 
     snapshots: Container[int] = field(default_factory=list)
