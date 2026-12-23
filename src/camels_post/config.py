@@ -1,5 +1,5 @@
 import os
-from collections.abc import Callable, Container, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import KW_ONLY, InitVar, dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias
@@ -14,7 +14,7 @@ class Cosmology:
     ob: float
     ol: float
     h: float
-    boxsize: float  # Mpc
+    boxsize: float  # comoving Mpc
 
 
 GadgetConversion: TypeAlias = Callable[[Path], Any]
@@ -169,8 +169,8 @@ class ConsistentTreesConfig:
 
 @dataclass(slots=True)
 class Field:
-    coordinates: "np.ndarray[tuple[int, int], np.dtype[np.floating]]"
-    radii: "np.ndarray[tuple[int], np.dtype[np.floating]]"
+    coordinates: "np.ndarray[tuple[int, int], np.dtype[np.floating]]"  # Mpc/h
+    radii: "np.ndarray[tuple[int], np.dtype[np.floating]]"  # Mpc/h
     quantity: "np.ndarray[tuple[int], np.dtype[np.floating]]"
     divide_by: str | None = None
     output: bool = True
@@ -179,19 +179,19 @@ class Field:
 @dataclass(slots=True)
 class CMD2DConfig:
     parent: CamelsPostConfig = field(init=False)
-    grids: Container[int] = field(init=False)
 
-    grid: InitVar[int | Container[int]]
+    grid: int
     splits: int
     fields: dict[str, GetField]
 
     r_divisions: int = 20
     tracers: int = 1000
-    snapshots: Container[int] = field(default_factory=list)
-    redshifts: Container[float] = field(default_factory=list)
+    num_cpus: int = 16
+    snapshots: Collection[int] = field(default_factory=list)
+    redshifts: Collection[float] = field(default_factory=list)
     output_dir: Path = Path("CMD/2D_Maps")
 
-    def __post_init__(self, grid):
+    def __post_init__(self):
         if self.snapshots and self.redshifts:
             raise ValueError("Cannot set snapshot numbers and redshifts in CMD2DConfig")
         if not self.snapshots and not self.redshifts:
@@ -199,27 +199,23 @@ class CMD2DConfig:
                 "Must set either snapshot numbers or redshifts in CMD2DConfig"
             )
 
-        if isinstance(grid, int):
-            self.grids = [grid]
-        else:
-            self.grids = grid
-
 
 @dataclass(slots=True)
 class CMD3DConfig:
     parent: CamelsPostConfig = field(init=False)
-    grids: Container[int] = field(init=False)
+    grids: Collection[int] = field(init=False)
 
-    grid: InitVar[int | Container[int]]
+    grid: InitVar[int | Collection[int]]
     fields: dict[str, GetField]
 
-    snapshots: Container[int] = field(default_factory=list)
-    redshifts: Container[float] = field(default_factory=list)
+    num_cpus: int = 16
+    snapshots: Collection[int] = field(default_factory=list)
+    redshifts: Collection[float] = field(default_factory=list)
     output_dir: Path = Path("CMD/3d_Grids")
 
     def __post_init__(self, grid):
         if self.snapshots and self.redshifts:
-            raise ValueError("Cannot set snapshot numbers and redshifts in CMD3DConfig")
+            raise ValueError("Cannot set snapshot numbers *and* redshifts in CMD3DConfig")
         if not self.snapshots and not self.redshifts:
             raise ValueError(
                 "Must set either snapshot numbers or redshifts in CMD3DConfig"

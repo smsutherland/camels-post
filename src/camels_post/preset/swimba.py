@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Literal
 
 import h5py
+import joblib
 import numpy as np
 import yaml
 from scipy.spatial import KDTree
@@ -114,7 +115,7 @@ def _get_radii(
     while x < n:
         slice = np.s_[x : min(x + chunk_size, n)]
         chunk = positions[slice]
-        radii[slice] = tree.query(chunk, 32 + 1, workers=-1)[0][:, -1]
+        radii[slice] = tree.query(chunk, 32 + 1, workers=joblib.cpu_count())[0][:, -1]
         x += chunk_size
     return radii
 
