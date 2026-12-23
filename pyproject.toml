@@ -3,32 +3,35 @@ name = "camels-post"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-authors = [
-    { name = "Sagan Sutherland", email = "sagan.sutherland@uconn.edu" }
-]
 requires-python = ">=3.11"
+authors = [{ name = "Sagan Sutherland", email = "sagan.sutherland@uconn.edu" }]
 dependencies = [
-    "numpy",
-    "h5py",
-    "scipy",
-    "Pylians",
-    "joblib",
-    "astropy",
-    "meshoid",
-    "voxelize@git+https://github.com/smsutherland/voxelize",
-    "pygadgetreader@git+https://github.com/dnarayanan/pygadgetreader",
-    "sim-engine@git+https://github.com/smsutherland/sim-engine",
+  "Pylians",
+  "astropy",
+  "h5py",
+  "joblib",
+  "meshoid",
+  "numpy",
+  "pygadgetreader@git+https://github.com/dnarayanan/pygadgetreader",
+  "scipy",
+  "sim-engine@git+https://github.com/smsutherland/sim-engine",
+  "voxelize@git+https://github.com/smsutherland/voxelize",
 ]
 
 [project.scripts]
+camels-post = "camels_post.postprocess:main"
+camels-utils = "camels_post.utils:main"
+combine-IC = "camels_post.combine_IC:main"
+disperse2hdf5 = "camels_post.disperse2hdf5:main"
 make-CMD = "camels_post.make_CMD:main"
 make-Pk = "camels_post.make_Pk:main"
 make-mesh = "camels_post.make_mesh:main"
-disperse2hdf5 = "camels_post.disperse2hdf5:main"
-camels-post = "camels_post.postprocess:main"
-combine-IC = "camels_post.combine_IC:main"
 make-virtual-snap = "camels_post.virtual_snap:main"
-camels-utils = "camels_post.utils:main"
+
+[dependency-groups]
+dev = [
+  "joblib-stubs",
+]
 
 [build-system]
 requires = ["hatchling"]
