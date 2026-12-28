@@ -30,11 +30,12 @@ def mk_tasks(config: CamelsPostConfig, sim_dir: Path):
 
     tasks = []
 
-    gadget_conversion_tasks = _mk_gadget_conversion(
-        config,
-        sim_dir,
-    )
-    tasks.extend(gadget_conversion_tasks)
+    if config.subfind or config.rockstar:
+        gadget_conversion_tasks = _mk_gadget_conversion(
+            config,
+            sim_dir,
+        )
+        tasks.extend(gadget_conversion_tasks)
 
     if config.subfind:
         subfind_tasks = _mk_subfind(config.subfind, sim_dir)
