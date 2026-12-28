@@ -59,6 +59,12 @@ def mk_tasks(config: CamelsPostConfig, sim_dir: Path):
             ct_task.add_deps(rockstar_tasks)
             tasks.append(ct_task)
 
+    if config.cmd2d:
+        tasks.extend(_mk_cmd2d(config.cmd2d, sim_dir))
+
+    if config.cmd3d:
+        tasks.extend(_mk_cmd3d(config.cmd3d, sim_dir))
+
     return tasks
 
 
