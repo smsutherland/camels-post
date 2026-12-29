@@ -42,10 +42,8 @@ def disperse2hdf5(
 
     if find_params:
         try:
-            param_file, = glob("../CosmoAstroSeed*.txt")
+            (param_file,) = glob("../CosmoAstroSeed*.txt")
             param_file = Path(param_file)
-
-
 
             sim_dir: Path = Path.cwd().relative_to(param_file.parent)
             cosmoastrotable: Table = Table.read(param_file, format="ascii")
@@ -250,9 +248,10 @@ def parse_ndskl_ascii(fname: Path):
             if key:
                 data["header"][key] = value
                 if key == "ndims":
-                    ndims = value
+                    ndims: int = value
 
         elif section == "critical_points":
+            assert ndims is not None
             cp_data = line.split()
             cp = {
                 "type": int(cp_data[0]),
@@ -541,7 +540,7 @@ def save_to_hdf5_disperse(data, hdf5_filename):
                                 key,
                                 data=np.array(
                                     value,
-                                    dtype=np.string_
+                                    dtype=np.str_
                                     if isinstance(value[0], str)
                                     else np.float64,
                                 ),
@@ -579,7 +578,7 @@ def save_to_hdf5_disperse(data, hdf5_filename):
                                     )
                                 else:
                                     subgroup.attrs[f"filament_{idx}"] = str(item)
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         print(f"Error saving list for key {key}: {e}")
                 elif isinstance(value, (int, float, np.ndarray)):
                     # Save numerical data directly

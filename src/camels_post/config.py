@@ -250,6 +250,7 @@ class DisperseConfig:
 
     disperse_dir: InitVar[str | os.PathLike[str]]
     disperse_prefix: Path = field(init=False)
+    modules: Sequence[str] = field(default_factory=list)
 
     grid: int = 256
     cut: float = 500

@@ -83,7 +83,6 @@ def mk_tasks(config: CamelsPostConfig, sim_dir: Path):
             t.add_deps(gadget_conversion_tasks)
         tasks.extend(pk_tasks)
 
-
     return tasks
 
 
@@ -709,6 +708,7 @@ def _mk_disperse(config: DisperseConfig, sim_dir: Path) -> list[se.Task]:
                 config.num_cpus,
                 1,
                 cwd=sim_dir,
+                modules=config.modules,
             ),
             se.Task(
                 [
@@ -732,6 +732,7 @@ def _mk_disperse(config: DisperseConfig, sim_dir: Path) -> list[se.Task]:
                 config.num_cpus,
                 1,
                 cwd=sim_dir,
+                modules=config.modules,
             ),
             se.Task(
                 [
@@ -757,6 +758,7 @@ def _mk_disperse(config: DisperseConfig, sim_dir: Path) -> list[se.Task]:
                 config.num_cpus,
                 1,
                 cwd=sim_dir,
+                modules=config.modules,
             ),
             se.Task(
                 [
@@ -782,6 +784,7 @@ def _mk_disperse(config: DisperseConfig, sim_dir: Path) -> list[se.Task]:
                 config.num_cpus,
                 1,
                 cwd=sim_dir,
+                modules=config.modules,
             ),
             se.Task(
                 [
@@ -807,6 +810,7 @@ def _mk_disperse(config: DisperseConfig, sim_dir: Path) -> list[se.Task]:
                 config.num_cpus,
                 1,
                 cwd=sim_dir,
+                modules=config.modules,
             ),
             se.PyTask(
                 partial(

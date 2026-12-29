@@ -438,5 +438,3 @@ def gadget2hdf5(src: Path, dst: Path):
             f["PartType0/Coordinates"][:] %= header["BoxSize"]
         if original_header["ndm"] > 0:
             f["PartType1/Coordinates"][:] %= header["BoxSize"]
-
-

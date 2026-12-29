@@ -34,7 +34,9 @@ def full_pk(config: PkConfig, snapshot: Path):
         for p in ptypes:
             pk = _single_pk(snapshot, grid, [p])
             np.savetxt(
-                config.output_dir / (f"Pk_{names.get(p, p)}_" + suffix), pk.T, delimiter="\t"
+                config.output_dir / (f"Pk_{names.get(p, p)}_" + suffix),
+                pk.T,
+                delimiter="\t",
             )
 
 

@@ -298,7 +298,10 @@ SWIMBA = CamelsPostConfig(
         redshifts=[0, 0.5, 1, 1.5, 2],
     ),
     pk=PkConfig(),
-    disperse=DisperseConfig(),
+    disperse=DisperseConfig(
+        "/mnt/home/ssutherland/codes/DisPerSE/bin/",
+        modules=["gsl"],
+    ),
 )
 
 __all__ = ["SWIMBA"]
