@@ -81,6 +81,11 @@ class CamelsPostConfig:
                 raise ValueError("Cannot run Sublink without running Subfind")
             self.sublink.subfind = self.subfind
 
+        if self.disperse is not None:
+            if self.subfind is None:
+                raise ValueError("Cannot run DisPerSE without running Subfind")
+            self.disperse.subfind = self.subfind
+
         if self.consistent_trees is not None:
             if self.rockstar is None:
                 raise ValueError("Cannot run consistent-trees without running Rockstar")
@@ -215,7 +220,9 @@ class CMD3DConfig:
 
     def __post_init__(self, grid):
         if self.snapshots and self.redshifts:
-            raise ValueError("Cannot set snapshot numbers *and* redshifts in CMD3DConfig")
+            raise ValueError(
+                "Cannot set snapshot numbers *and* redshifts in CMD3DConfig"
+            )
         if not self.snapshots and not self.redshifts:
             raise ValueError(
                 "Must set either snapshot numbers or redshifts in CMD3DConfig"
@@ -232,14 +239,25 @@ class PkConfig:
     parent: CamelsPostConfig = field(init=False)
 
     output_dir: Path = Path("Pk")
+    grid: int | None = None
+    num_cpus: int = 4
 
 
 @dataclass(slots=True)
 class DisperseConfig:
     parent: CamelsPostConfig = field(init=False)
+    subfind: SubfindConfig = field(init=False)
+
+    disperse_dir: InitVar[str | os.PathLike[str]]
+    disperse_prefix: Path = field(init=False)
 
     grid: int = 256
     cut: float = 500
     sigma: int = 2
 
+    num_cpus: int = 16
+
     output_dir: Path = Path("DisPerSE")
+
+    def __post_init__(self, disperse_dir):
+        self.disperse_prefix = Path(disperse_dir)

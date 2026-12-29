@@ -1,9 +1,67 @@
-import h5py
 import argparse
+from glob import glob
 from pathlib import Path
+
+import h5py
+import numpy as np
 from astropy.table import Table
 
-import numpy as np
+
+def disperse2hdf5(
+    ndskel: Path,
+    subfind: Path,
+    find_params: bool,
+    target: Path,
+    boxsize: float,
+    grid: int,
+):
+
+    with h5py.File(subfind) as f:
+        subhalo_positions: np.ndarray = f["Subhalo/SubhaloPos"][:]
+
+    multiply_factor = boxsize / grid
+    skeleton_data = parse_ndskl_ascii(ndskel)
+    critical_points = (
+        np.array([cp["position"] for cp in skeleton_data["critical_points"]["data"]])
+        * multiply_factor
+    )
+
+    closest_halo_indices, closest_distances = find_closest_halo(
+        critical_points, subhalo_positions
+    )
+
+    filaments_df = extract_filaments_data(skeleton_data, multiply_factor, boxsize)
+    critical_points_df = extract_critical_points_data(
+        skeleton_data, closest_halo_indices, closest_distances, multiply_factor
+    )
+
+    structured_data = {
+        "critical_points": table2dict(critical_points_df),
+        "filaments": table2dict(filaments_df),
+    }
+
+    if find_params:
+        try:
+            param_file, = glob("../CosmoAstroSeed*.txt")
+            param_file = Path(param_file)
+
+
+
+            sim_dir: Path = Path.cwd().relative_to(param_file.parent)
+            cosmoastrotable: Table = Table.read(param_file, format="ascii")
+            name = cosmoastrotable.colnames[0]
+            cosmoastrotable.add_index(name)
+            row = cosmoastrotable.loc[str(sim_dir)]
+            row_dict = {k: row[k] for k in row.colnames if k != name and k != "seed"}
+            structured_data["header"] = {"parameters": row_dict}
+        except ValueError:
+            # Couldn't find the parameter file
+            pass
+
+    save_to_hdf5_disperse(
+        structured_data,
+        target / (ndskel.stem.split(".", maxsplit=1)[0] + "-output_file.hdf5"),
+    )
 
 
 def main():

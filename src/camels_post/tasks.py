@@ -17,11 +17,16 @@ from camels_post.config import (
     CMD2DConfig,
     CMD3DConfig,
     ConsistentTreesConfig,
+    DisperseConfig,
+    PkConfig,
     RockstarConfig,
     SubfindConfig,
     SublinkConfig,
     already_gadget,
 )
+from camels_post.disperse2hdf5 import disperse2hdf5
+from camels_post.make_mesh import make_mesh
+from camels_post.pk import full_pk
 
 
 def mk_tasks(config: CamelsPostConfig, sim_dir: Path):
@@ -30,7 +35,7 @@ def mk_tasks(config: CamelsPostConfig, sim_dir: Path):
 
     tasks = []
 
-    if config.subfind or config.rockstar:
+    if config.subfind or config.rockstar or config.pk or config.disperse:
         gadget_conversion_tasks = _mk_gadget_conversion(
             config,
             sim_dir,
@@ -49,6 +54,12 @@ def mk_tasks(config: CamelsPostConfig, sim_dir: Path):
                 t.add_deps(subfind_tasks)
             tasks.extend(subfind_tasks)
 
+        if config.disperse:
+            disperse_tasks = _mk_disperse(config.disperse, sim_dir)
+            for t in disperse_tasks:
+                t.add_deps(subfind_tasks)
+            tasks.extend(disperse_tasks)
+
     if config.rockstar:
         rockstar_tasks = _mk_rockstar(config.rockstar, sim_dir)
         for t in rockstar_tasks:
@@ -65,6 +76,13 @@ def mk_tasks(config: CamelsPostConfig, sim_dir: Path):
 
     if config.cmd3d:
         tasks.extend(_mk_cmd3d(config.cmd3d, sim_dir))
+
+    if config.pk:
+        pk_tasks = _mk_pk(config.pk, sim_dir)
+        for t in pk_tasks:
+            t.add_deps(gadget_conversion_tasks)
+        tasks.extend(pk_tasks)
+
 
     return tasks
 
@@ -634,3 +652,173 @@ def _mk_cmd3d(config: CMD3DConfig, sim_dir: Path) -> list[se.PyTask]:
             for n in config.snapshots
             for g in config.grids
         ]
+
+
+def _mk_pk(config: PkConfig, sim_dir: Path) -> list[se.PyTask]:
+    return [
+        se.PyTask(full_pk(config, snapshot), cwd=sim_dir, cpus=config.num_cpus)
+        for snapshot in config.parent.snaps_gadget.values()
+    ]
+
+
+def _mk_disperse(config: DisperseConfig, sim_dir: Path) -> list[se.Task]:
+    last_snapnum = max(config.parent.snaps_gadget.keys())
+    last_snap = config.parent.snaps_gadget[last_snapnum]
+
+    with contextlib.chdir(sim_dir):
+        cosmology = config.parent.get_cosmology()
+
+    if config.cut >= 1000:
+        cut_str = f"{config.cut:%.0e}"
+    else:
+        cut_str = f"{config.cut:%d}"
+
+    return se.series(
+        [
+            se.PyTask(
+                partial(
+                    make_mesh,
+                    last_snap,
+                    config.grid,
+                    config.sigma,
+                    config.output_dir,
+                    normalized=True,
+                ),
+                config.num_cpus,
+                cwd=sim_dir,
+            ),
+            se.Task(
+                [
+                    config.disperse_prefix / "fieldconv",
+                    config.output_dir
+                    / f"masscubegrid-G-{config.grid}_S-{config.sigma:02d}_{last_snapnum:03d}.fits",
+                    "-cosmo",
+                    cosmology.om,
+                    cosmology.ol,
+                    1 - (cosmology.om + cosmology.ol),
+                    cosmology.h,
+                    -1,
+                    "-to",
+                    "NDField",
+                    "-info",
+                    "-outName",
+                    f"masscubegrid-G-{config.grid}_S-{config.sigma:02d}_{last_snapnum:03d}",
+                    "-outDir",
+                    config.output_dir,
+                ],
+                config.num_cpus,
+                1,
+                cwd=sim_dir,
+            ),
+            se.Task(
+                [
+                    config.disperse_prefix / "mse",
+                    config.output_dir
+                    / f"masscubegrid-G-{config.grid}_S-{config.sigma:02d}_{last_snapnum:03d}.ND",
+                    "-cut",
+                    config.cut,
+                    "-upSkl",
+                    "-manifolds",
+                    "-forceLoops",
+                    "-periodicity",
+                    "111",
+                    "-nthreads",
+                    config.num_cpus,
+                    "-outName",
+                    f"masscubegrid-G-{config.grid}_S-{config.sigma:02d}_{last_snapnum:03d}",
+                    "-outDir",
+                    config.output_dir,
+                ],
+                config.num_cpus,
+                1,
+                cwd=sim_dir,
+            ),
+            se.Task(
+                [
+                    config.disperse_prefix / "skelconv",
+                    config.output_dir
+                    / f"masscubegrid-G-{config.grid}_S-{config.sigma:02d}_{last_snapnum:03d}_c{cut_str}.up.NDskl",
+                    "-cosmo",
+                    cosmology.om,
+                    cosmology.ol,
+                    1 - (cosmology.om + cosmology.ol),
+                    cosmology.h,
+                    -1,
+                    "-breakdown",
+                    "-smooth",
+                    1,
+                    "-to",
+                    "segs_ascii",
+                    "-outName",
+                    f"masscubegrid-G-{config.grid}_S-{config.sigma:02d}_{last_snapnum:03d}_c{cut_str}",
+                    "-outDir",
+                    config.output_dir,
+                ],
+                config.num_cpus,
+                1,
+                cwd=sim_dir,
+            ),
+            se.Task(
+                [
+                    config.disperse_prefix / "skelconv",
+                    config.output_dir
+                    / f"masscubegrid-G-{config.grid}_S-{config.sigma:02d}_{last_snapnum:03d}_c{cut_str}.up.NDskl",
+                    "-cosmo",
+                    cosmology.om,
+                    cosmology.ol,
+                    1 - (cosmology.om + cosmology.ol),
+                    cosmology.h,
+                    -1,
+                    "-breakdown",
+                    "-smooth",
+                    1,
+                    "-to",
+                    "crits_ascii",
+                    "-outName",
+                    f"masscubegrid-G-{config.grid}_S-{config.sigma:02d}_{last_snapnum:03d}_c{cut_str}",
+                    "-outDir",
+                    config.output_dir,
+                ],
+                config.num_cpus,
+                1,
+                cwd=sim_dir,
+            ),
+            se.Task(
+                [
+                    config.disperse_prefix / "skelconv",
+                    config.output_dir
+                    / f"masscubegrid-G-{config.grid}_S-{config.sigma:02d}_{last_snapnum:03d}_c{cut_str}.up.NDskl",
+                    "-cosmo",
+                    cosmology.om,
+                    cosmology.ol,
+                    1 - (cosmology.om + cosmology.ol),
+                    cosmology.h,
+                    -1,
+                    "-breakdown",
+                    "-smooth",
+                    1,
+                    "-to",
+                    "NDskl_ascii",
+                    "-outName",
+                    f"masscubegrid-G-{config.grid}_S-{config.sigma:02d}_{last_snapnum:03d}_c{cut_str}",
+                    "-outDir",
+                    config.output_dir,
+                ],
+                config.num_cpus,
+                1,
+                cwd=sim_dir,
+            ),
+            se.PyTask(
+                partial(
+                    disperse2hdf5,
+                    config.output_dir
+                    / f"masscubegrid-G-{config.grid}_S-{config.sigma:02d}_{last_snapnum:03d}_c{cut_str}.BRK.S001.a.NDskl",
+                    config.subfind.output_dir / f"groups_{last_snapnum:03d}.hdf5",
+                    True,
+                    config.output_dir,
+                    cosmology.boxsize,
+                    config.grid,
+                )
+            ),
+        ]
+    )

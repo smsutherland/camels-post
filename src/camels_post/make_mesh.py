@@ -81,7 +81,7 @@ def make_mesh(
         m=masses,
         des_ngb=32,
         boxsize=boxsize,
-        verbose=True,
+        verbose=False,
     )
     massgrid = mesh.DepositToGrid(
         masses,
