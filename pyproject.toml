@@ -18,16 +18,6 @@ dependencies = [
   "voxelize@git+https://github.com/smsutherland/voxelize",
 ]
 
-[project.scripts]
-camels-post = "camels_post.postprocess:main"
-camels-utils = "camels_post.utils:main"
-combine-IC = "camels_post.combine_IC:main"
-disperse2hdf5 = "camels_post.disperse2hdf5:main"
-make-CMD = "camels_post.make_CMD:main"
-make-Pk = "camels_post.make_Pk:main"
-make-mesh = "camels_post.make_mesh:main"
-make-virtual-snap = "camels_post.virtual_snap:main"
-
 [dependency-groups]
 dev = [
   "joblib-stubs",
